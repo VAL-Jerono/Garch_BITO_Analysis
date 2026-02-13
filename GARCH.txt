@@ -1,0 +1,652 @@
+\documentclass[12pt,a4paper]{article}
+
+% Packages
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{xcolor}
+
+% Page setup
+\onehalfspacing
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Valerie Jerono - 222331}
+\lhead{GARCH Analysis of Bitcoin ETF}
+\rfoot{\thepage}
+
+% Graphics path - images should be in same folder as .tex file
+\graphicspath{{./}}
+
+% Title formatting
+\titleformat{\section}{\Large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{1em}{}
+
+% Hyperlink setup
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue
+}
+
+\begin{document}
+
+% Title Page
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    
+    {\Huge\bfseries Forecasting Cryptocurrency Volatility:\\[0.3cm]
+    A GARCH Analysis of Bitcoin ETF Returns\par}
+    
+    \vspace{2cm}
+    
+    {\Large\itshape Valerie Jerono\par}
+    {\large Student Number: 222331\par}
+    
+    \vspace{1.5cm}
+    
+    {\large\bfseries Strathmore University\par}
+    {\large School of Finance and Applied Economics\par}
+    
+    \vspace{1cm}
+    
+    {\large Time Series Analysis and Forecasting\par}
+    
+    \vfill
+    
+    {\large February 13, 2026\par}
+    
+\end{titlepage}
+
+% Abstract
+\begin{abstract}
+\noindent This study examines volatility dynamics in cryptocurrency markets using the ProShares Bitcoin Strategy ETF (BITO) as a case study. Analyzing 1,082 daily observations from October 2021 to February 2026, we employ a GARCH(1,1) model to capture time-varying volatility patterns. Statistical tests confirm significant volatility clustering (Ljung-Box p-value = 0.006), justifying the use of advanced volatility modeling. Our GARCH(1,1) model reveals high persistence ($\alpha + \beta = 0.904$), indicating that 90.4\% of current volatility carries forward to the next period with a half-life of 6.9 trading days. The model passes diagnostic tests, outperforms alternative specifications, and generates reliable 30-day volatility forecasts. These findings provide practical insights for risk management, portfolio allocation, and derivatives pricing in cryptocurrency investments.
+
+\vspace{0.3cm}
+\noindent\textbf{Keywords:} GARCH, Volatility Forecasting, Bitcoin ETF, Cryptocurrency, Risk Management
+\end{abstract}
+
+\newpage
+\tableofcontents
+\newpage
+
+\section{Introduction}
+
+Cryptocurrency markets have emerged as one of the most dynamic and volatile segments of global finance. Bitcoin, the pioneering cryptocurrency, experiences daily price fluctuations that can exceed 10\%, creating both opportunities and significant risks for investors. Traditional volatility measures, which assume constant variance over time, fail to capture the time-varying and clustering nature of cryptocurrency volatility.
+
+This study addresses the need for sophisticated volatility modeling in cryptocurrency markets by applying GARCH (Generalized AutoRegressive Conditional Heteroskedasticity) methodology to the ProShares Bitcoin Strategy ETF (BITO). Launched in October 2021, BITO was the first Bitcoin-linked exchange-traded fund approved in the United States, providing regulated access to Bitcoin exposure.
+
+\subsection{Research Objectives}
+
+This analysis aims to:
+\begin{enumerate}[noitemsep]
+    \item Describe and analyze high-frequency time series data on BITO
+    \item Build and justify a GARCH model to capture volatility dynamics
+    \item Present and interpret model results
+    \item Discuss practical implications for investors and risk managers
+\end{enumerate}
+
+\subsection{Importance of Volatility Forecasting}
+
+Accurate volatility forecasting is crucial for:
+\begin{itemize}[noitemsep]
+    \item \textbf{Risk Management:} Setting appropriate position sizes and stop-losses
+    \item \textbf{Portfolio Allocation:} Adjusting cryptocurrency exposure during turbulent periods
+    \item \textbf{Derivatives Pricing:} Estimating option values and hedging costs
+    \item \textbf{Regulatory Compliance:} Calculating capital requirements under Basel III
+\end{itemize}
+
+\section{Data Description}
+
+\subsection{Data Collection and Sample}
+
+We obtained daily price data for the ProShares Bitcoin Strategy ETF (BITO) from Yahoo Finance covering the period from October 20, 2021 to February 12, 2026. This yielded 1,083 daily price observations and 1,082 valid return observations after transformation.
+
+\begin{table}[H]
+\centering
+\caption{Data Summary}
+\begin{tabular}{ll}
+\toprule
+\textbf{Attribute} & \textbf{Value} \\
+\midrule
+Asset & ProShares Bitcoin Strategy ETF (BITO) \\
+Sample Period & October 20, 2021 -- February 12, 2026 \\
+Price Observations & 1,083 daily records \\
+Return Observations & 1,082 \\
+Data Frequency & Daily closing prices \\
+Source & Yahoo Finance \\
+\bottomrule
+\end{tabular}
+\label{tab:data_summary}
+\end{table}
+
+\textbf{Rationale for BITO Selection:}
+\begin{itemize}[noitemsep]
+    \item Sufficient sample size (1,082 > 500 required for GARCH estimation)
+    \item High volatility characteristic of cryptocurrency markets
+    \item First Bitcoin futures ETF, representing significant financial innovation
+    \item Recent data capturing current market dynamics
+\end{itemize}
+
+\subsection{Data Transformation}
+
+Financial time series analysis requires stationary data. Raw prices trend over time (non-stationary), so we calculate log returns:
+
+\begin{equation}
+r_t = \ln\left(\frac{P_t}{P_{t-1}}\right) \times 100
+\label{eq:returns}
+\end{equation}
+
+where $r_t$ is the return at time $t$ and $P_t$ is the closing price. Log returns are preferred because they are:
+\begin{itemize}[noitemsep]
+    \item Time-additive (multi-period returns sum to total return)
+    \item Approximately symmetric for small changes
+    \item Standard practice in financial econometrics
+\end{itemize}
+
+\subsection{Descriptive Statistics}
+
+Table~\ref{tab:descriptive} presents summary statistics for BITO daily returns.
+
+\begin{table}[H]
+\centering
+\caption{Descriptive Statistics of Daily Returns (\%)}
+\begin{tabular}{lr}
+\toprule
+\textbf{Statistic} & \textbf{Value} \\
+\midrule
+Mean & $-0.024$ \\
+Standard Deviation & $3.532$ \\
+Minimum & $-22.593$ \\
+Maximum & $+20.119$ \\
+Skewness & $-0.214$ \\
+Kurtosis & $3.803$ \\
+\bottomrule
+\end{tabular}
+\label{tab:descriptive}
+\end{table}
+
+\textbf{Key observations:}
+\begin{enumerate}[noitemsep]
+    \item \textbf{Slight negative drift} ($-0.024\%$ daily) reflects futures contract roll costs
+    \item \textbf{High volatility} (3.53\% daily $\approx$ 56\% annualized) far exceeds traditional assets
+    \item \textbf{Negative skewness} indicates heavier left tail (larger losses than gains)
+    \item \textbf{Excess kurtosis} (3.80) confirms fat tails and frequent extreme events
+\end{enumerate}
+
+\subsection{Visual Analysis}
+
+Figure~\ref{fig:eda} presents comprehensive exploratory data analysis including price evolution, return distribution, and autocorrelation patterns.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{eda_comprehensive.png}
+\caption{Exploratory Data Analysis: (Top row) BITO price, daily returns, and return distribution; (Middle row) Q-Q plot, squared returns, and rolling volatility; (Bottom row) ACF of returns, ACF of squared returns, and trading volume. The ACF of squared returns shows significant autocorrelation, indicating volatility clustering.}
+\label{fig:eda}
+\end{figure}
+
+The visual analysis reveals:
+\begin{itemize}[noitemsep]
+    \item Clear volatility clustering in the returns time series
+    \item Fat-tailed distribution compared to normal
+    \item Significant autocorrelation in squared returns (evidence of ARCH effects)
+    \item Time-varying volatility evident in rolling standard deviation
+\end{itemize}
+
+\subsection{Statistical Tests}
+
+Before proceeding with GARCH modeling, we conducted three critical tests to verify data properties.
+
+\subsubsection{Test 1: Jarque-Bera Test (Normality)}
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Null Hypothesis:} Returns are normally distributed
+    \item \textbf{Test Statistic:} 660.20
+    \item \textbf{P-value:} $< 0.001$
+    \item \textbf{Result:} Strongly reject normality
+\end{itemize}
+
+\subsubsection{Test 2: Ljung-Box Test (ARCH Effects)}
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Null Hypothesis:} No autocorrelation in squared returns
+    \item \textbf{Test Statistic:} 24.87
+    \item \textbf{P-value:} 0.006
+    \item \textbf{Result:} Reject null -- ARCH effects present
+\end{itemize}
+
+\subsubsection{Test 3: Augmented Dickey-Fuller Test (Stationarity)}
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Null Hypothesis:} Returns have unit root (non-stationary)
+    \item \textbf{Test Statistic:} $-34.287$
+    \item \textbf{P-value:} $< 0.001$
+    \item \textbf{Result:} Reject null -- series is stationary
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Summary of Statistical Tests}
+\begin{tabular}{lccl}
+\toprule
+\textbf{Test} & \textbf{Statistic} & \textbf{P-value} & \textbf{Interpretation} \\
+\midrule
+Jarque-Bera & 660.20 & $< 0.001$ & Non-normal (fat tails) \\
+Ljung-Box & 24.87 & 0.006 & ARCH effects detected \\
+ADF & $-34.287$ & $< 0.001$ & Series is stationary \\
+\bottomrule
+\end{tabular}
+\label{tab:tests}
+\end{table}
+
+\textbf{Conclusion:} All tests confirm that (1) returns exhibit fat tails, (2) volatility clusters over time, and (3) the series is stationary. These findings strongly justify GARCH modeling.
+
+\section{Model Specification}
+
+\subsection{The GARCH Framework}
+
+GARCH (Generalized AutoRegressive Conditional Heteroskedasticity) models recognize that volatility is not constant but varies over time in predictable patterns. The key insight is that if yesterday was volatile, today is likely to be volatile too -- a phenomenon called \textit{volatility clustering}.
+
+\subsection{GARCH(1,1) Model}
+
+We specify a GARCH(1,1) model consisting of two equations:
+
+\textbf{Mean Equation:}
+\begin{equation}
+r_t = \mu + \varepsilon_t, \quad \varepsilon_t = \sigma_t z_t, \quad z_t \sim N(0,1)
+\label{eq:mean}
+\end{equation}
+
+\textbf{Variance Equation:}
+\begin{equation}
+\sigma_t^2 = \omega + \alpha \varepsilon_{t-1}^2 + \beta \sigma_{t-1}^2
+\label{eq:variance}
+\end{equation}
+
+where:
+\begin{itemize}[noitemsep]
+    \item $r_t$ = return at time $t$
+    \item $\mu$ = mean return
+    \item $\sigma_t^2$ = conditional variance (volatility squared) at time $t$
+    \item $\omega > 0$ = baseline variance level
+    \item $\alpha \geq 0$ = ARCH coefficient (weight on past shock)
+    \item $\beta \geq 0$ = GARCH coefficient (weight on past variance)
+    \item Stationarity requires: $\alpha + \beta < 1$
+\end{itemize}
+
+\subsection{Parameter Interpretation}
+
+\begin{table}[H]
+\centering
+\caption{GARCH Parameter Interpretations}
+\begin{tabular}{p{2.5cm}p{9cm}}
+\toprule
+\textbf{Parameter} & \textbf{Economic Meaning} \\
+\midrule
+$\omega$ & Long-run average variance level \\
+$\alpha$ & Sensitivity to market shocks (news impact) \\
+$\beta$ & Persistence of volatility over time \\
+$\alpha + \beta$ & Total persistence; close to 1 = highly persistent volatility \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The \textbf{half-life} of volatility shocks is calculated as:
+\begin{equation}
+\text{Half-life} = \frac{\ln(0.5)}{\ln(\alpha + \beta)}
+\label{eq:halflife}
+\end{equation}
+
+\subsection{Model Justification}
+
+We selected GARCH(1,1) based on:
+\begin{enumerate}[noitemsep]
+    \item \textbf{Parsimony:} Simplest specification capturing volatility clustering
+    \item \textbf{Empirical success:} Literature shows GARCH(1,1) captures 90\%+ of volatility dynamics
+    \item \textbf{Interpretability:} Clear economic meaning of three parameters
+    \item \textbf{Industry standard:} Widely used for risk management
+\end{enumerate}
+
+We also estimated alternative models (GARCH(2,1), GARCH(1,2), EGARCH(1,1)) for comparison using information criteria (AIC and BIC).
+
+\subsection{Estimation Method}
+
+Parameters were estimated using Maximum Likelihood Estimation (MLE), which finds parameter values that maximize the probability of observing the actual data. The method provides:
+\begin{itemize}[noitemsep]
+    \item Point estimates of parameters
+    \item Standard errors for hypothesis testing
+    \item Information criteria for model comparison
+\end{itemize}
+
+\section{Results}
+
+\subsection{Parameter Estimates}
+
+Table~\ref{tab:estimates} presents the maximum likelihood estimates for the GARCH(1,1) model.
+
+\begin{table}[H]
+\centering
+\caption{GARCH(1,1) Maximum Likelihood Estimates}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Parameter} & \textbf{Estimate} & \textbf{Std. Error} & \textbf{t-stat} & \textbf{P-value} \\
+\midrule
+$\mu$ & 5.092 & 10.628 & 0.479 & 0.632 \\
+$\omega$ & 12461.330 & 10990.000 & 1.134 & 0.257 \\
+$\alpha$ & 0.0911 & 0.0473 & 1.927 & 0.054 \\
+$\beta$ & 0.8133 & 0.1202 & 6.762 & $< 0.001$ \\
+\bottomrule
+\multicolumn{5}{l}{\small Log-Likelihood: $-7862.60$ \quad AIC: 15733.21 \quad BIC: 15753.15} \\
+\end{tabular}
+\label{tab:estimates}
+\end{table}
+
+\textbf{Key findings:}
+\begin{itemize}[noitemsep]
+    \item $\beta$ is highly significant ($p < 0.001$), confirming strong persistence
+    \item $\alpha$ is marginally significant ($p = 0.054$), indicating moderate shock impact
+    \item Mean return $\mu$ is not significant (expected -- focus is on volatility)
+\end{itemize}
+
+\subsection{Economic Interpretation}
+
+\textbf{Alpha ($\alpha = 0.0911$):} Only 9.11\% of yesterday's shock carries to today's volatility. This relatively low value suggests the market does not overreact to single-day events.
+
+\textbf{Beta ($\beta = 0.8133$):} A full 81.33\% of yesterday's volatility persists to today, indicating that volatility is highly "sticky."
+
+\textbf{Persistence ($\alpha + \beta = 0.9044$):} With 90.44\% persistence, volatility changes very slowly. This is characteristic of cryptocurrency markets where turbulent periods last for extended durations.
+
+\textbf{Half-Life:} Using Equation~\ref{eq:halflife}:
+\begin{equation*}
+\text{Half-life} = \frac{\ln(0.5)}{\ln(0.9044)} = 6.9 \text{ trading days}
+\end{equation*}
+
+Volatility shocks take approximately 7 trading days (1.4 weeks) to decay by half, indicating relatively quick mean reversion compared to some traditional assets.
+
+\subsection{Model Comparison}
+
+We estimated four GARCH specifications and compared them using information criteria. Lower values indicate better models.
+
+\begin{table}[H]
+\centering
+\caption{Model Comparison via Information Criteria}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Model} & \textbf{AIC} & \textbf{BIC} & \textbf{Log-Likelihood} \\
+\midrule
+\textbf{GARCH(1,1)} & \textbf{15733.21} & \textbf{15753.15} & \textbf{$-7862.60$} \\
+GARCH(2,1) & 15735.16 & 15760.10 & $-7862.58$ \\
+GARCH(1,2) & 15735.21 & 15760.14 & $-7862.60$ \\
+EGARCH(1,1) & 15735.85 & 15755.79 & $-7863.92$ \\
+\bottomrule
+\end{tabular}
+\label{tab:comparison}
+\end{table}
+
+\textbf{Conclusion:} GARCH(1,1) has the lowest AIC and BIC, confirming it as the optimal specification. More complex models do not improve fit enough to justify additional parameters. The EGARCH model's poor performance suggests no leverage effect in cryptocurrency markets (unlike equities where negative shocks increase volatility more than positive shocks).
+
+\subsection{Model Diagnostics}
+
+Figure~\ref{fig:diagnostics} presents comprehensive diagnostic tests on model residuals.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{residual_diagnostics.png}
+\caption{Model Diagnostic Tests: (Top left) Standardized residuals over time; (Top right) Histogram of standardized residuals vs. normal distribution; (Bottom left) Q-Q plot testing normality; (Bottom right) ACF of squared standardized residuals. The ACF plot shows all lags within confidence bands, confirming the model has captured volatility clustering.}
+\label{fig:diagnostics}
+\end{figure}
+
+\subsubsection{Ljung-Box Test on Squared Residuals}
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Null Hypothesis:} No autocorrelation in squared standardized residuals
+    \item \textbf{P-value:} 0.765
+    \item \textbf{Result:} Cannot reject null ($p > 0.05$)
+    \item \textbf{Interpretation:} Model successfully removed all ARCH effects
+\end{itemize}
+
+\subsubsection{Jarque-Bera Test on Residuals}
+
+\begin{itemize}[noitemsep]
+    \item \textbf{P-value:} $< 0.001$
+    \item \textbf{Result:} Residuals not perfectly normal (fat tails remain)
+    \item \textbf{Note:} This is expected and acceptable in financial data
+\end{itemize}
+
+\textbf{Overall Assessment:} The GARCH(1,1) model passes the critical test (Ljung-Box) confirming adequate specification. While residuals show some fat-tail behavior, this is common in financial applications and does not invalidate the model's usefulness for volatility forecasting.
+
+\subsection{Volatility Forecasts}
+
+Figure~\ref{fig:forecasts} displays the model's conditional volatility estimates and 30-day ahead forecasts.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{garch_forecasts.png}
+\caption{GARCH Model Forecasts: (Top) Daily returns with conditional volatility bands showing $\pm1\sigma$ and $\pm2\sigma$ ranges; (Middle) Conditional volatility compared to 21-day realized volatility; (Bottom) 30-day ahead volatility forecast with the last 100 days of historical volatility shown for context.}
+\label{fig:forecasts}
+\end{figure}
+
+Table~\ref{tab:forecasts} presents selected forecast values.
+
+\begin{table}[H]
+\centering
+\caption{Selected 30-Day Volatility Forecasts (Variance Units)}
+\begin{tabular}{rrrr}
+\toprule
+\textbf{Day} & \textbf{Forecast} & \textbf{95\% Lower} & \textbf{95\% Upper} \\
+\midrule
+1 & 456.46 & 429.26 & 483.66 \\
+3 & 440.63 & 414.38 & 466.89 \\
+5 & 427.25 & 401.79 & 452.71 \\
+7 & 415.99 & 391.20 & 440.77 \\
+10 & 402.42 & 378.44 & 426.39 \\
+15 & 380.50 & 358.05 & 402.95 \\
+30 & 337.18 & 316.98 & 357.39 \\
+\bottomrule
+\end{tabular}
+\label{tab:forecasts}
+\end{table}
+
+\textbf{Forecast pattern:} Volatility starts at current elevated levels and gradually decays toward the long-run average. The convergence speed is determined by the persistence parameter ($\alpha + \beta = 0.904$).
+
+\section{Discussion}
+
+\subsection{Interpretation of Findings}
+
+\subsubsection{High Volatility Persistence}
+
+The persistence parameter of 90.44\% reveals that Bitcoin ETF volatility is extremely "sticky." Once volatility rises, it remains elevated for approximately one week (half-life = 6.9 days). This has important implications:
+
+\begin{itemize}[noitemsep]
+    \item Investors should not expect quick returns to calm after turbulent periods
+    \item Risk management must account for sustained volatility episodes
+    \item Position sizing should be adjusted dynamically based on forecasts
+\end{itemize}
+
+\subsubsection{Moderate Shock Impact}
+
+The alpha coefficient of 9.11\% indicates that new information has modest immediate impact on volatility. Most volatility stems from persistence rather than overreaction to news. This suggests:
+
+\begin{itemize}[noitemsep]
+    \item Markets have some degree of maturity despite cryptocurrency's speculative nature
+    \item Single-day events cause limited long-term volatility changes
+    \item Historical volatility is the strongest predictor of future volatility
+\end{itemize}
+
+\subsubsection{No Leverage Effect}
+
+The EGARCH model did not improve fit, indicating symmetric response to positive and negative shocks. This differs from traditional equity markets where negative returns typically increase volatility more than positive returns (the "leverage effect"). The symmetric response in cryptocurrency markets reflects:
+
+\begin{itemize}[noitemsep]
+    \item Sentiment-driven price dynamics
+    \item Speculative trading patterns
+    \item Different market structure from traditional equities
+\end{itemize}
+
+\subsection{Practical Applications}
+
+\subsubsection{Risk Management}
+
+The model enables dynamic Value-at-Risk (VaR) calculations:
+
+\begin{equation}
+\text{VaR}_{95\%} = \text{Portfolio Value} \times 1.65 \times \sigma_t
+\end{equation}
+
+where $\sigma_t$ is the forecasted volatility from the GARCH model. This provides more accurate risk estimates than static historical volatility.
+
+\textbf{Example:} For a \$1 million portfolio:
+\begin{itemize}[noitemsep]
+    \item Low volatility day ($\sigma_t = 5\%$): VaR = \$82,500
+    \item High volatility day ($\sigma_t = 10\%$): VaR = \$165,000
+\end{itemize}
+
+\subsubsection{Portfolio Allocation}
+
+Volatility forecasts enable dynamic position sizing:
+
+\begin{equation}
+\text{Position Size} = \frac{\text{Target Risk}}{\text{Forecasted Volatility}}
+\end{equation}
+
+When the model forecasts rising volatility, positions should be reduced proportionally to maintain constant portfolio risk.
+
+\subsubsection{Trading Decisions}
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Entry timing:} Enter positions during low-volatility forecasts
+    \item \textbf{Stop-loss adjustment:} Widen stops during high-volatility periods (e.g., 8--10\% instead of 5\%)
+    \item \textbf{Options strategies:} Compare GARCH forecasts to implied volatility to identify mispriced options
+\end{itemize}
+
+\subsection{Comparison with Literature}
+
+Our findings align with previous research on cryptocurrency volatility:
+
+\begin{itemize}[noitemsep]
+    \item \textbf{High persistence:} Consistent with Katsiampa (2017) who found similar persistence in Bitcoin
+    \item \textbf{GARCH(1,1) adequacy:} Supports Hansen \& Lunde (2005) showing GARCH(1,1) captures most volatility dynamics
+    \item \textbf{Fat tails:} Confirms Chu et al. (2017) findings of non-normal returns in cryptocurrencies
+\end{itemize}
+
+\subsection{Limitations}
+
+We acknowledge several limitations:
+
+\begin{enumerate}[noitemsep]
+    \item \textbf{Distributional assumptions:} Normal innovations assumption; residuals show fat tails
+    \item \textbf{Structural stability:} Parameters assumed constant over sample period
+    \item \textbf{Univariate analysis:} Does not capture correlations with other assets
+    \item \textbf{Futures-based ETF:} BITO tracks futures, not spot Bitcoin
+\end{enumerate}
+
+Despite these limitations, the model provides valuable volatility forecasts for practical applications.
+
+\section{Conclusions and Recommendations}
+
+\subsection{Main Conclusions}
+
+This analysis successfully demonstrates that cryptocurrency volatility can be modeled and forecasted using GARCH methodology. Our key findings are:
+
+\begin{enumerate}[noitemsep]
+    \item \textbf{BITO exhibits strong volatility clustering,} confirmed by statistical tests (Ljung-Box p = 0.006) and visual inspection
+    
+    \item \textbf{GARCH(1,1) is the optimal model,} outperforming more complex specifications based on AIC and BIC criteria
+    
+    \item \textbf{Volatility is highly persistent} ($\alpha + \beta = 0.904$) with a half-life of 6.9 days, indicating that shocks last approximately one week
+    
+    \item \textbf{The model passes diagnostic tests,} successfully capturing all ARCH effects (Ljung-Box p = 0.765)
+    
+    \item \textbf{No leverage effect detected,} suggesting symmetric response to positive and negative shocks
+\end{enumerate}
+
+\subsection{Recommendations for Practitioners}
+
+\subsubsection{For Individual Investors}
+
+\begin{enumerate}[noitemsep]
+    \item Reduce position sizes when model forecasts high volatility
+    \item Do not expect quick mean reversion -- volatility takes approximately one week to normalize
+    \item Use wider stop-losses during high-volatility periods
+    \item Time entries during forecasted low-volatility periods
+\end{enumerate}
+
+\subsubsection{For Portfolio Managers}
+
+\begin{enumerate}[noitemsep]
+    \item Implement dynamic risk budgeting based on GARCH forecasts
+    \item Use forecasts for Value-at-Risk calculations instead of static volatility
+    \item Rebalance portfolios when forecasted volatility exceeds predetermined thresholds
+    \item Communicate specific volatility estimates to clients rather than vague risk statements
+\end{enumerate}
+
+\subsubsection{For Risk Managers}
+
+\begin{enumerate}[noitemsep]
+    \item Incorporate GARCH into stress testing frameworks
+    \item Set dynamic position limits that adjust automatically with forecasted volatility
+    \item Monitor persistence parameter for early warning of regime changes
+    \item Adjust margin requirements based on forecasted rather than historical volatility
+\end{enumerate}
+
+\subsection{Future Research Directions}
+
+\begin{enumerate}[noitemsep]
+    \item Extend to multivariate models (DCC-GARCH) to capture correlation dynamics
+    \item Test if external variables (Fed policy, regulations) improve forecasts
+    \item Compare GARCH with machine learning approaches (LSTM, Random Forests)
+    \item Analyze intraday patterns using high-frequency data
+    \item Investigate structural breaks around major regulatory events
+\end{enumerate}
+
+\subsection{Final Remarks}
+
+This study demonstrates that cryptocurrency volatility, despite its reputation for unpredictability, follows statistical patterns that can be modeled and forecasted. The GARCH(1,1) model---a relatively simple technique from the 1980s---remains remarkably effective even for modern crypto assets.
+
+The key insight is that \textbf{volatility has memory}: today's turbulence provides meaningful information about tomorrow's likely volatility. With high persistence and a one-week half-life, BITO volatility does not change overnight. This predictability creates opportunities for investors and risk managers to make more informed decisions.
+
+As cryptocurrency markets continue to mature and integrate into traditional finance, rigorous volatility modeling becomes increasingly important for all market participants.
+
+% References
+\begin{thebibliography}{9}
+
+\bibitem{bollerslev1986}
+Bollerslev, T. (1986).
+Generalized autoregressive conditional heteroskedasticity.
+\textit{Journal of Econometrics}, 31(3), 307--327.
+
+\bibitem{chu2017}
+Chu, J., Chan, S., Nadarajah, S., \& Osterrieder, J. (2017).
+GARCH modelling of cryptocurrencies.
+\textit{Journal of Risk and Financial Management}, 10(4), 17.
+
+\bibitem{engle1982}
+Engle, R. F. (1982).
+Autoregressive conditional heteroscedasticity with estimates of the variance of United Kingdom inflation.
+\textit{Econometrica}, 50(4), 987--1007.
+
+\bibitem{hansen2005}
+Hansen, P. R., \& Lunde, A. (2005).
+A forecast comparison of volatility models: Does anything beat a GARCH(1,1)?
+\textit{Journal of Applied Econometrics}, 20(7), 873--889.
+
+\bibitem{katsiampa2017}
+Katsiampa, P. (2017).
+Volatility estimation for Bitcoin: A comparison of GARCH models.
+\textit{Economics Letters}, 158, 3--6.
+
+\end{thebibliography}
+
+\end{document}
